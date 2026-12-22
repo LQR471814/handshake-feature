@@ -50,8 +50,15 @@ npm run dev
    - Look at the code, at least a little bit, for it will need to
      be maintained
 - AI Output:
-   - I removed AI output
+   - I modified the initial AI implementation significantly (which
+     had all the logic in one giant `main.tsx`), refactoring it
+     out into separate modules and setting up structure to manage
+     complexity.
 - Code choices:
    - Job list managed with a virtual scroll to avoid DOM lag
-- Assumptions:
+- Assumptions made:
+   - Most of the assumptions have to do with exactly how the data
+     model and filtering logic is implemented. I haven't
+     exhaustively tested the exact behavior of handshake filters,
+     but they seem to act reasonably enough.
 
