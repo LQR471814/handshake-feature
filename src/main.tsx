@@ -20,13 +20,12 @@ import {
 	X,
 } from "@lucide/solid";
 import { render } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
+import { createMemo, createSignal, For, flush, onCleanup, Show } from "solid-js";
 import { employers, getEmployerForJob, jobs } from "./data";
 import { rankJobs } from "./matcher";
 import { emptyFilters, type FilterState, type Job } from "./models";
 import "./styles.css";
 
-const onMount = (fn: () => void) => createEffect(() => undefined, fn);
 const railGroups = [
 	[
 		{ label: "Home", icon: Compass },
@@ -41,7 +40,7 @@ const railGroups = [
 		{ label: "Feed", icon: PanelsTopLeft },
 	],
 	[
-		{ label: "Pathlume Skills Studio", icon: Sparkles },
+		{ label: "Handshake Skills Studio", icon: Sparkles },
 		{ label: "Showcase", icon: Rocket },
 	],
 ];
@@ -122,7 +121,9 @@ function App() {
 	onCleanup(() => wideViewport.removeEventListener("change", updateLayout));
 	let filterOpener: HTMLButtonElement | undefined;
 	let filterDialog: HTMLDialogElement | undefined;
+	const [activeRailItem, setActiveRailItem] = createSignal("Jobs");
 	const [filters, setFilters] = createSignal<FilterState>(emptyFilters()),
+		[filterTab, setFilterTab] = createSignal("Jobs"),
 		[selected, setSelected] = createSignal<Job>(jobs[0]),
 		[query, setQuery] = createSignal("");
 	const [followedEmployers, setFollowedEmployers] = createSignal(loadFollowedEmployers());
@@ -154,6 +155,10 @@ function App() {
 		),
 	);
 	const openFilters = (opener: HTMLButtonElement, target?: string) => {
+		if (target) {
+			setFilterTab("Jobs");
+			flush();
+		}
 		if (!desktopFilters()) {
 			filterOpener = opener;
 			filterDialog?.showModal();
@@ -219,12 +224,21 @@ function App() {
 	const FilterPanel = () => (
 		<>
 			<header>
-				<h2 id="filters-title">Filters</h2>
-				<Show when={count() > 0}>
-					<span class="pill-count" role="status" aria-label="Active filters">
-						{count()}
-					</span>
-				</Show>
+				<div class="filter-title">
+					<h2 id="filters-title">Filters</h2>
+					<Show when={count() > 0}>
+						<span class="pill-count" role="status" aria-label="Active filters">
+							{count()}
+						</span>
+					</Show>
+				</div>
+				<button
+					type="button"
+					class="clear-filters"
+					onClick={() => setFilters({ ...emptyFilters(), sort: filters().sort })}
+				>
+					Clear all
+				</button>
 				<Show when={!desktopFilters()}>
 					<button
 						type="button"
@@ -236,143 +250,166 @@ function App() {
 					</button>
 				</Show>
 			</header>
-			<div class="filter-options">
-				<section class="filter-group">
-					<h3>Employer</h3>
-					<label>
-						<input
-							type="checkbox"
-							checked={filters().followedOnly}
-							onChange={(event) =>
-								setFilters({ ...filters(), followedOnly: event.currentTarget.checked })
-							}
-						/>
-						Followed employers only
-					</label>
-					<label class="headquarters-field">
-						Headquarters location
-						<select
-							class="text-input"
-							value={filters().headquarters}
-							onChange={(event) =>
-								setFilters({ ...filters(), headquarters: event.currentTarget.value })
-							}
+			<div class="filter-tabs" role="tablist" aria-label="Filter categories">
+				<For each={["Jobs", "Qualifications", "Employers"]}>
+					{(tab) => (
+						<button
+							type="button"
+							role="tab"
+							aria-selected={filterTab() === tab ? "true" : "false"}
+							onClick={() => setFilterTab(tab)}
 						>
-							<option value="">Any location</option>
-							<For each={headquarters}>
-								{(location) => (
-									<option value={location.zip}>
-										{location.city}, {location.state}
-									</option>
-								)}
-							</For>
-						</select>
-					</label>
-					<For each={employerFacets}>{(facet) => <FilterFacet facet={facet} />}</For>
-				</section>
-				<For each={jobFacets}>
-					{(facet) => (
-						<section class="filter-group">
-							<FilterFacet facet={facet} />
-						</section>
+							{tab}
+						</button>
 					)}
 				</For>
-				<section class="filter-group">
-					<h3>Search and shortcuts</h3>
-					<label>
+			</div>
+			<div class="filter-options">
+				<Show when={filterTab() === "Employers"}>
+					<section class="filter-group">
+						<h3>Employer</h3>
+						<label>
+							<input
+								type="checkbox"
+								checked={filters().followedOnly}
+								onChange={(event) =>
+									setFilters({ ...filters(), followedOnly: event.currentTarget.checked })
+								}
+							/>
+							Followed employers only
+						</label>
+						<For each={employerFacets}>{(facet) => <FilterFacet facet={facet} />}</For>
+					</section>
+					<section class="filter-group">
+						<h3>Employer location</h3>
+						<label class="headquarters-field">
+							Headquarters location
+							<select
+								class="text-input"
+								value={filters().headquarters}
+								onChange={(event) =>
+									setFilters({ ...filters(), headquarters: event.currentTarget.value })
+								}
+							>
+								<option value="">Any location</option>
+								<For each={headquarters}>
+									{(location) => (
+										<option value={location.zip}>
+											{location.city}, {location.state}
+										</option>
+									)}
+								</For>
+							</select>
+						</label>
+					</section>
+				</Show>
+				<Show when={filterTab() === "Jobs"}>
+					<section class="filter-group">
+						<h3>Job location</h3>
+						<label for="job-location">City, state, or ZIP</label>
 						<input
-							type="checkbox"
-							checked={filters().noExperience}
-							onChange={(e) =>
-								setFilters({
-									...filters(),
-									noExperience: e.currentTarget.checked,
-								})
-							}
-						/>
-						No experience required
-					</label>
-					<label>
-						<input
-							type="checkbox"
-							checked={filters().under10}
-							onChange={(e) =>
-								setFilters({
-									...filters(),
-									under10: e.currentTarget.checked,
-								})
-							}
-						/>
-						Under 10 applicants
-					</label>
-					<label>
-						<input
-							type="checkbox"
-							checked={filters().visaSponsorship}
-							onChange={(e) =>
-								setFilters({
-									...filters(),
-									visaSponsorship: e.currentTarget.checked,
-								})
-							}
-						/>
-						Open to US visa sponsorship
-					</label>
-				</section>
-				<section class="filter-group">
-					<h3>
-						<label for="job-location">Job location</label>
-					</h3>
-					<input
-						id="job-location"
-						class="text-input"
-						value={filters().location}
-						onInput={(e) =>
-							setFilters({
-								...filters(),
-								location: e.currentTarget.value,
-							})
-						}
-						placeholder="City, state, or ZIP"
-					/>
-					<label>
-						Radius: {filters().radius} miles
-						<input
-							type="range"
-							min="5"
-							max="250"
-							value={filters().radius}
+							id="job-location"
+							class="text-input"
+							value={filters().location}
 							onInput={(e) =>
 								setFilters({
 									...filters(),
-									radius: Number(e.currentTarget.value),
+									location: e.currentTarget.value,
 								})
 							}
+							placeholder="City, state, or ZIP"
 						/>
-					</label>
-				</section>
+						<label>
+							Radius: {filters().radius} miles
+							<input
+								type="range"
+								min="5"
+								max="250"
+								value={filters().radius}
+								onInput={(e) =>
+									setFilters({
+										...filters(),
+										radius: Number(e.currentTarget.value),
+									})
+								}
+							/>
+						</label>
+					</section>
+					<For
+						each={jobFacets.filter(([key]) =>
+							["employmentType", "jobType", "arrangement"].includes(key),
+						)}
+					>
+						{(facet) => (
+							<section class="filter-group">
+								<FilterFacet facet={facet} />
+							</section>
+						)}
+					</For>
+				</Show>
+				<Show when={filterTab() === "Qualifications"}>
+					<For
+						each={jobFacets.filter(([key]) =>
+							["majors", "degreeLevels", "authorization"].includes(key),
+						)}
+					>
+						{(facet) => (
+							<section class="filter-group">
+								<FilterFacet facet={facet} />
+							</section>
+						)}
+					</For>
+					<section class="filter-group">
+						<h3>Qualifications</h3>
+						<label>
+							<input
+								type="checkbox"
+								checked={filters().noExperience}
+								onChange={(e) =>
+									setFilters({
+										...filters(),
+										noExperience: e.currentTarget.checked,
+									})
+								}
+							/>
+							No experience required
+						</label>
+						<label>
+							<input
+								type="checkbox"
+								checked={filters().under10}
+								onChange={(e) =>
+									setFilters({
+										...filters(),
+										under10: e.currentTarget.checked,
+									})
+								}
+							/>
+							Under 10 applicants
+						</label>
+						<label>
+							<input
+								type="checkbox"
+								checked={filters().visaSponsorship}
+								onChange={(e) =>
+									setFilters({
+										...filters(),
+										visaSponsorship: e.currentTarget.checked,
+									})
+								}
+							/>
+							Open to US visa sponsorship
+						</label>
+					</section>
+				</Show>
 			</div>
-			<footer>
-				<span class="muted" aria-live="polite">
-					{results().length} results
-				</span>
-				<button
-					type="button"
-					onClick={() => setFilters({ ...emptyFilters(), sort: filters().sort })}
-				>
-					Clear all
-				</button>
-			</footer>
 		</>
 	);
-	onMount(() => {
-		document.title = "Pathlume Jobs";
-	});
 	return (
 		<div class="app">
-			<aside class="rail" aria-label="Pathlume sidebar">
+			<aside class="rail" aria-label="Handshake sidebar">
 				<div class="brand" aria-hidden="true">
-					P
+					H
 				</div>
 				<For each={railGroups}>
 					{(group) => (
@@ -380,13 +417,17 @@ function App() {
 						<ul class="rail-group" role="list">
 							<For each={group}>
 								{(item) => (
-									<li
-										class={["rail-item", { active: item.label === "Jobs" }]}
-										aria-current={item.label === "Jobs" ? "page" : undefined}
-										title={item.label}
-									>
-										<item.icon size={18} aria-hidden="true" />
-										<span class="rail-label">{item.label}</span>
+									<li>
+										<button
+											type="button"
+											class="rail-item"
+											aria-pressed={activeRailItem() === item.label ? "true" : "false"}
+											title={item.label}
+											onClick={() => setActiveRailItem(item.label)}
+										>
+											<item.icon size={18} aria-hidden="true" />
+											<span class="rail-label">{item.label}</span>
+										</button>
 									</li>
 								)}
 							</For>
