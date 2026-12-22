@@ -1,15 +1,21 @@
-import { Bell, ChevronDown, Search, SlidersHorizontal } from "@lucide/solid";
+import { Bell, ChevronDown, Search, SlidersHorizontal, X } from "@lucide/solid";
 import { createMemo, createSignal, flush, onCleanup, Show } from "solid-js";
-import { employerCollection, jobListings } from "./catalog";
-import { student } from "./data";
-import { FilterPanel, type FilterTab } from "./filter-panel";
-import type { openEmployerFollows } from "./follows";
-import { JobDetails } from "./job-details";
-import { JobResults } from "./job-results";
-import { rankJobs } from "./matcher";
-import { emptyFilters, type FilterState } from "./models";
-import { observeCollection } from "./observe-collection";
-import { Sidebar } from "./sidebar";
+import { FilterPanel, type FilterTab } from "~/components/filter-panel";
+import { JobDetails } from "~/components/job-details";
+import { JobResults } from "~/components/job-results";
+import { Sidebar } from "~/components/sidebar";
+import { control, interactive, pill } from "~/components/ui";
+import { employerCollection, jobListings } from "~/domain/catalog";
+import { student } from "~/domain/data";
+import type { openEmployerFollows } from "~/domain/follows";
+import { rankJobs } from "~/domain/matcher";
+import { emptyFilters, type FilterState } from "~/domain/models";
+import { observeCollection } from "~/lib/observe-collection";
+
+const toolbar =
+	"flex items-center gap-2 overflow-auto whitespace-nowrap border-b border-line px-(--main-inset)";
+const toolbarButton = `${control} ${interactive} min-w-[134px] justify-between`;
+const shortcutButton = `${interactive} flex min-h-8 items-center rounded-full border border-line px-3 py-1 text-subtle mobile:min-h-10`;
 
 export function App(props: { follows: Awaited<ReturnType<typeof openEmployerFollows>> }) {
 	const listings = observeCollection(jobListings);
@@ -21,6 +27,7 @@ export function App(props: { follows: Awaited<ReturnType<typeof openEmployerFoll
 	onCleanup(() => wideViewport.removeEventListener("change", updateLayout));
 	let filterOpener: HTMLButtonElement | undefined;
 	let filterDialog: HTMLDialogElement | undefined;
+	let searchInput: HTMLInputElement | undefined;
 	const [filters, setFilters] = createSignal<FilterState>(emptyFilters()),
 		[filterTab, setFilterTab] = createSignal<FilterTab>("Jobs"),
 		[selectedId, setSelectedId] = createSignal<string>(),
@@ -76,88 +83,126 @@ export function App(props: { follows: Awaited<ReturnType<typeof openEmployerFoll
 		filterDialog?.close();
 		filterOpener?.focus();
 	};
-	const clear = () => {
-		setFilters(emptyFilters());
+	const clearSearch = () => {
 		setQuery("");
+		searchInput?.focus();
 	};
+	const clearFilters = () => setFilters({ ...emptyFilters(), sort: filters().sort });
 	const applyShortcut = (shortcut: Partial<FilterState>) =>
 		setFilters({ ...filters(), ...shortcut });
 	return (
-		<div class="app">
+		<div class="flex h-screen supports-[height:100dvh]:h-dvh">
 			<Sidebar />
-			<main class="main">
-				<header class="top">
+			<main class="grid min-w-0 flex-1 grid-rows-[auto_auto_auto_minmax(0,1fr)]">
+				<header class="flex h-15.25 items-center gap-5 border-b border-line px-(--main-inset) mobile:gap-3">
 					<b>Jobs</b>
-					<b class="active-link">Search</b>
-					<span class="muted">Saved</span>
-					<div class="top-right">
+					<b class="flex h-full items-center border-b-2">Search</b>
+					<span class="text-muted">Saved</span>
+					<div class="ml-auto flex items-center gap-4">
 						<Bell />
-						<span class="badge">9</span>
-						<span class="avatar">S</span>
+						<span class="-mt-5 -ml-5.5 rounded-full bg-notice px-1.5 py-0.75 text-[0.69rem] text-white">
+							9
+						</span>
+						<span class="rounded-full border-2 border-avatar-border px-2 py-1">S</span>
 					</div>
 				</header>
-				<section class="toolbar">
-					<label class="searchbox">
-						<Search size={18} />
+				<section class={`${toolbar} py-3`}>
+					<label
+						class={`${control} min-w-38.75 flex-[0_1_372px] focus-within:outline-2 focus-within:outline-pine mobile:min-w-0 mobile:flex-[0_0_min(46vw,250px)]`}
+					>
+						<Search size={18} class="shrink-0" />
 						<input
+							ref={searchInput}
+							class="w-full min-w-0 outline-none"
 							value={query()}
 							onInput={(e) => setQuery(e.currentTarget.value)}
 							placeholder="Describe a job you want"
 						/>
+						<Show when={query()}>
+							<button
+								type="button"
+								class={`${interactive} grid size-6 shrink-0 place-items-center rounded-full text-muted`}
+								aria-label="Clear search"
+								onClick={clearSearch}
+							>
+								<X size={16} />
+							</button>
+						</Show>
 					</label>
 					<button
 						type="button"
-						class="filter-button"
+						class={`${control} ${interactive} font-bold wide:hidden`}
 						aria-haspopup="dialog"
 						aria-controls="filter-drawer"
 						onClick={(event) => openFilters(event.currentTarget)}
 					>
 						<SlidersHorizontal size={17} /> Filters{" "}
-						{count() > 0 && <span class="pill-count">{count()}</span>}
+						{count() > 0 && <span class={pill}>{count()}</span>}
 					</button>
-					<button type="button" class="select">
+					<button type="button" class={toolbarButton}>
 						Westmere State collections <ChevronDown size={16} />
 					</button>
 					<button
 						type="button"
-						class="select"
+						class={toolbarButton}
 						onClick={(event) => openFilters(event.currentTarget, "job-location")}
 					>
 						Location <ChevronDown size={16} />
 					</button>
 					<button
 						type="button"
-						class="select"
+						class={toolbarButton}
 						onClick={(event) => openFilters(event.currentTarget, "facet-jobType")}
 					>
 						Job type <ChevronDown size={16} />
 					</button>
-					<button type="button" class="clear-top" onClick={clear}>
-						Clear all
-					</button>
 				</section>
-				<section class="shortcuts">
-					<span class="muted">Shortcuts</span>
-					<button type="button" onClick={() => applyShortcut({ noExperience: true })}>
+				<section class={`${toolbar} py-2`}>
+					<span class="text-muted">Shortcuts</span>
+					<button
+						type="button"
+						class={shortcutButton}
+						onClick={() => applyShortcut({ noExperience: true })}
+					>
 						🌱 No experience required
 					</button>
-					<button type="button" onClick={() => applyShortcut({ under10: true })}>
+					<button
+						type="button"
+						class={shortcutButton}
+						onClick={() => applyShortcut({ under10: true })}
+					>
 						🤫 Under 10 applicants
 					</button>
-					<button type="button" onClick={() => applyShortcut({ summer2027: true })}>
+					<button
+						type="button"
+						class={shortcutButton}
+						onClick={() => applyShortcut({ summer2027: true })}
+					>
 						☀️ Summer 2027 Internships
 					</button>
-					<button type="button" onClick={() => applyShortcut({ onCampus: true })}>
+					<button
+						type="button"
+						class={shortcutButton}
+						onClick={() => applyShortcut({ onCampus: true })}
+					>
 						🏢 On campus
 					</button>
-					<button type="button" onClick={() => applyShortcut({ aiTraining: true })}>
+					<button
+						type="button"
+						class={shortcutButton}
+						onClick={() => applyShortcut({ aiTraining: true })}
+					>
 						🟢 AI Training
 					</button>
-					<button type="button" onClick={() => applyShortcut({ visaSponsorship: true })}>
+					<button
+						type="button"
+						class={shortcutButton}
+						onClick={() => applyShortcut({ visaSponsorship: true })}
+					>
 						🌎 US visa sponsorship
 					</button>
 				</section>
-				<section class="content">
+				<section class="grid min-h-0 grid-cols-[minmax(290px,38%)_minmax(0,1fr)] wide:grid-cols-[minmax(290px,31%)_minmax(0,1fr)_380px] mobile:grid-cols-1">
 					<JobResults
 						results={results()}
 						selectedJobId={selected()?.job.id}
@@ -166,7 +211,7 @@ export function App(props: { follows: Awaited<ReturnType<typeof openEmployerFoll
 						onSort={(sort) => setFilters({ ...filters(), sort })}
 						onSelect={setSelectedId}
 						onToggleFollow={toggleFollow}
-						onClear={clear}
+						onClear={clearFilters}
 					/>
 					<JobDetails
 						listing={selected()}
@@ -180,7 +225,7 @@ export function App(props: { follows: Awaited<ReturnType<typeof openEmployerFoll
 							// biome-ignore lint/a11y/useKeyWithClickEvents: Backdrop clicks dismiss the dialog. Keyboard users can press Escape.
 							<dialog
 								id="filter-drawer"
-								class="filter-drawer"
+								class="filter-drawer inset-y-0 right-0 left-auto m-0 h-full max-h-none w-[min(416px,100vw)] max-w-none text-inherit"
 								ref={filterDialog}
 								aria-labelledby="filters-title"
 								onCancel={(event) => {
@@ -191,21 +236,19 @@ export function App(props: { follows: Awaited<ReturnType<typeof openEmployerFoll
 									if (event.target === event.currentTarget) closeFilters();
 								}}
 							>
-								<div class="filters">
-									<FilterPanel
-										filters={filters()}
-										employers={employers()}
-										tab={filterTab()}
-										count={count()}
-										onTabChange={setFilterTab}
-										onChange={setFilters}
-										onClose={closeFilters}
-									/>
-								</div>
+								<FilterPanel
+									filters={filters()}
+									employers={employers()}
+									tab={filterTab()}
+									count={count()}
+									onTabChange={setFilterTab}
+									onChange={setFilters}
+									onClose={closeFilters}
+								/>
 							</dialog>
 						}
 					>
-						<aside class="filters filter-column" aria-labelledby="filters-title">
+						<aside class="min-h-0 min-w-0 border-l border-line" aria-labelledby="filters-title">
 							<FilterPanel
 								filters={filters()}
 								employers={employers()}

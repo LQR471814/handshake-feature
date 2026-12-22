@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+@theme {
+	--spacing: 4px;
+	--spacing-control: 44px;
+	--spacing-panel-heading: 56px;
+	--radius-control: 9px;
+	--radius-brand: 7px;
+	--color-ink: #111214;
+	--color-line: #dedede;
+	--color-pine: #052124;
+	--color-pine-hover: #103c3e;
+	--color-brand: #c8ff3d;
+	--color-selected: #f6faf1;
+	--color-highlight: #e4eddf;
+	--color-hover: #eef3eb;
+	--color-muted: #666;
+	--color-subtle: #555;
+	--color-faint: #444;
+	--color-rail: #f8faf7;
+	--color-logo: #111;
+	--color-follow-border: #829879;
+	--color-avatar-border: #ddd;
+	--color-notice: #bc3940;
+	--text-panel: 1.0625rem;
+	--ease-entrance: cubic-bezier(0.2, 0.75, 0.25, 1);
+	--animate-reveal: reveal 180ms var(--ease-entrance) both;
+
+	@keyframes reveal {
+		from {
+			opacity: 0;
+			transform: translateY(4px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+}
+
+@custom-variant compact (@media (width < 1200px));
+@custom-variant mobile (@media (width <= 700px));
+/* Keep in sync with wideViewport in app.tsx. */
+@custom-variant wide (@media (width >= 1280px));
+
+@layer base {
+	:root {
+		font:
+			90% Arial,
+			sans-serif;
+		color: var(--color-ink);
+		--main-inset: 20px;
+	}
+
+	@media (width <= 700px) {
+		:root {
+			--main-inset: 12px;
+		}
+	}
+
+	button {
+		cursor: pointer;
+	}
+}
+
+/* Keep the native dialog in the top layer during its exit transition.
+   Browsers without discrete transitions still open and close it normally. */
+@layer components {
+	/* The job detail body styles its own prose elements; expressing these as
+	   Tailwind descendant variants ([&_p]:...) was the least readable part. */
+	.detail-prose p {
+		margin-bottom: calc(var(--spacing) * 2);
+		display: flex;
+		align-items: center;
+		gap: calc(var(--spacing) * 2);
+		line-height: 1.5;
+	}
+	.detail-prose p > svg {
+		flex: none;
+	}
+	.detail-prose h2 {
+		margin-bottom: calc(var(--spacing) * 3);
+		font-size: 1.5em;
+		font-weight: 700;
+	}
+	.detail-prose hr {
+		margin-block: calc(var(--spacing) * 6);
+		border-color: var(--color-line);
+	}
+
+	.filter-drawer::backdrop {
+		background-color: #0004;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		@supports (transition-behavior: allow-discrete) {
+			.filter-drawer {
+				transform: translateX(100%);
+				transition:
+					transform 220ms var(--ease-entrance),
+					display 220ms allow-discrete,
+					overlay 220ms allow-discrete;
+			}
+
+			.filter-drawer[open] {
+				transform: translateX(0);
+			}
+
+			.filter-drawer::backdrop {
+				opacity: 0;
+				transition:
+					opacity 220ms ease,
+					display 220ms allow-discrete,
+					overlay 220ms allow-discrete;
+			}
+
+			.filter-drawer[open]::backdrop {
+				opacity: 1;
+			}
+
+			@starting-style {
+				.filter-drawer[open] {
+					transform: translateX(100%);
+				}
+
+				.filter-drawer[open]::backdrop {
+					opacity: 0;
+				}
+			}
+		}
+	}
+}

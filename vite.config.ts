@@ -1,3 +1,13 @@
+import { fileURLToPath } from "node:url";
 import solid from "@solidjs/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
-export default defineConfig({ plugins: [solid()] });
+
+export default defineConfig({
+	plugins: [tailwindcss(), solid()],
+	resolve: {
+		alias: {
+			"~": fileURLToPath(new URL("./src", import.meta.url)),
+		},
+	},
+});

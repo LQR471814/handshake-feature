@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { jobListings } from "./catalog";
-import { cities, employers, jobs, student } from "./data";
-import { matchesJob, matchesLocation, rankJobs } from "./matcher";
-import { emptyFilters } from "./models";
+import { jobListings } from "~/domain/catalog";
+import { cities, employers, jobs, student } from "~/domain/data";
+import { matchesJob, matchesLocation, rankJobs } from "~/domain/matcher";
+import { emptyFilters } from "~/domain/models";
 
 describe("deterministic demo data", () => {
 	it("contains the planned scale and representative fixture", () => {

@@ -1,8 +1,8 @@
 import { render } from "@solidjs/web";
-import { App } from "./app";
-import { jobListings } from "./catalog";
-import { openEmployerFollows } from "./follows";
-import "./styles.css";
+import { App } from "~/components/app";
+import { jobListings } from "~/domain/catalog";
+import { openEmployerFollows } from "~/domain/follows";
+import "~/components/styles.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing application root");

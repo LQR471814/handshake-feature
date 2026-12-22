@@ -5,7 +5,7 @@ import {
 	eq,
 	localOnlyCollectionOptions,
 } from "@tanstack/db";
-import { employers, jobs } from "./data";
+import { employers, jobs } from "~/domain/data";
 
 export const employerCollection = createCollection(
 	localOnlyCollectionOptions({

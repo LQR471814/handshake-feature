@@ -1,4 +1,4 @@
-import type { FilterState, JobListing, Location, StudentProfile } from "./models";
+import type { FilterState, JobListing, Location, StudentProfile } from "~/domain/models";
 
 const distance = (a: Location, b: Location) => {
 	const r = 3958.8,

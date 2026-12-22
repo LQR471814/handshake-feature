@@ -8,7 +8,7 @@ import {
 	type OrganizationType,
 	type StudentProfile,
 	workAuthorizations,
-} from "./models";
+} from "~/domain/models";
 
 faker.seed(20270201);
 export const cities: Location[] = [

@@ -14,7 +14,7 @@ some fake job postings on the jobs page.
 1. Search by employer attribute:
    - Currently impossible but desirable, suppose one wants to look
      for "small companies in my area", or only at "big
-        multinationals".
+     multinationals".
 2. Filter tabs:
    - The total amount of filters (especially with this addition)
      can also overwhelm the user, therefore filters have been
@@ -34,14 +34,13 @@ npm run dev
 ```
 
 - Tools used:
-   - Codex
+  - Codex
 - Rules:
-   - Add as much automated feedback and verification as possible
-   - Concision is a virtue:
-      - By extension, don't write things intended for humans with
-        AI
-   - Test thoroughly
+  - Add as much automated feedback and verification as possible
+  - Concision is a virtue:
+    - By extension, don't write things intended for humans with
+      AI
+  - Test thoroughly
 - AI Output:
-   - I changed
+  - I changed
 - Code choices:
-

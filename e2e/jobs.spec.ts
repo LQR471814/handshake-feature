@@ -3,28 +3,31 @@ import { expect, test } from "@playwright/test";
 test("desktop filters update and clear results immediately", async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 1000 });
 	await page.goto("/");
+	const results = page.getByTestId("job-result");
 	await expect(
-		page.locator(".job h3", { hasText: "2027 Intern - Software Engineer" }),
+		results.getByRole("heading", { name: "2027 Intern - Software Engineer" }),
 	).toBeVisible();
 	const sidebar = page.getByRole("complementary", { name: "Filters" });
 	await expect(sidebar).toBeVisible();
 	await expect(page.getByRole("button", { name: /Filters/ })).toBeHidden();
 	await page.getByLabel("Gig work", { exact: true }).check();
-	await expect(page.locator(".list-head")).toContainText("25 jobs found");
-	const firstResult = page.locator(".job").first();
-	const title = await firstResult.locator("h3").innerText();
+	await expect(page.getByText("25 jobs found", { exact: true })).toBeVisible();
+	const firstResult = results.first();
+	const title = await firstResult.getByRole("heading").innerText();
 	await firstResult.click();
-	await expect(page.locator(".detail h1")).toHaveText(title);
+	await expect(page.getByRole("article").getByRole("heading", { level: 1 })).toHaveText(title);
 	await expect(sidebar.getByRole("button", { name: "Apply", exact: true })).toHaveCount(0);
 	await expect(sidebar).toBeVisible();
 	await sidebar.getByRole("button", { name: "Clear all" }).click();
-	await expect(page.locator(".list-head")).toContainText("250 jobs found");
+	await expect(page.getByText("250 jobs found", { exact: true })).toBeVisible();
 });
 
 test("employer filters combine with job filters and follow state persists", async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await page.goto("/");
-	const follow = page.locator(".detail").getByRole("button", { name: "Follow Prismvale Systems" });
+	const follow = page
+		.getByRole("article")
+		.getByRole("button", { name: "Follow Prismvale Systems" });
 	await follow.click();
 	await page.reload();
 	await expect(follow).toHaveAttribute("aria-pressed", "true");
@@ -38,7 +41,7 @@ test("employer filters combine with job filters and follow state persists", asyn
 	await sidebar.getByRole("tab", { name: "Jobs" }).click();
 	await sidebar.getByLabel("Internship", { exact: true }).check();
 	await page.getByPlaceholder("Describe a job you want").fill("2027 Intern - Software Engineer");
-	await expect(page.locator(".list-head")).toContainText("1 jobs found");
+	await expect(page.getByText("1 jobs found", { exact: true })).toBeVisible();
 
 	await page.setViewportSize({ width: 1279, height: 900 });
 	await expect(sidebar).toBeHidden();
@@ -50,27 +53,92 @@ test("employer filters combine with job filters and follow state persists", asyn
 	await expect(drawer.getByLabel("Headquarters location")).toHaveValue("94016");
 	await drawer.getByRole("button", { name: "Close filters" }).click();
 	await expect(drawer).toBeHidden();
-	await expect(page.locator(".list-head")).toContainText("1 jobs found");
+	await expect(page.getByText("1 jobs found", { exact: true })).toBeVisible();
 	await follow.click();
-	await expect(page.locator(".list-head")).toContainText("0 jobs found");
+	await expect(page.getByText("0 jobs found", { exact: true })).toBeVisible();
 });
 
 test("mobile drawer reflects live results and keeps selections on close", async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/");
 	const opener = page.getByRole("button", { name: /Filters/ });
+	await expect(page.getByRole("complementary", { name: "Handshake sidebar" })).toHaveCSS(
+		"width",
+		"44px",
+	);
+	await expect(page.getByRole("article")).toBeHidden();
 	await opener.click();
 	const drawer = page.getByRole("dialog", { name: "Filters" });
 	await page.getByLabel("Gig work", { exact: true }).check();
-	await expect(page.locator(".list-head")).toContainText("25 jobs found");
+	await expect(page.getByText("25 jobs found", { exact: true })).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(opener).toBeFocused();
 	await opener.click();
 	await expect(page.getByLabel("Gig work", { exact: true })).toBeChecked();
 	await page.getByPlaceholder("City, state, or ZIP").fill("No Such Place");
-	await expect(page.locator(".list-head")).toContainText("0 jobs found");
+	await expect(page.getByText("0 jobs found", { exact: true })).toBeVisible();
 	await drawer.getByRole("button", { name: "Close filters" }).click();
 	await expect(page.getByText("No jobs match these filters.")).toBeVisible();
+});
+
+test("filter drawer animates and backdrop dismissal restores focus", async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.setViewportSize({ width: 900, height: 800 });
+	await page.goto("/");
+	const opener = page.getByRole("button", { name: "Filters", exact: true });
+	const drawer = page.locator("#filter-drawer");
+	await opener.click();
+	await expect(drawer).toHaveCSS("transition-property", "transform, display, overlay");
+	await expect(drawer).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
+	await page.mouse.click(10, 100);
+	await expect(opener).toBeFocused();
+	await expect(drawer).toBeHidden();
+});
+
+test("reduced motion disables drawer and content animations", async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.setViewportSize({ width: 900, height: 800 });
+	await page.goto("/");
+	const opener = page.getByRole("button", { name: "Filters", exact: true });
+	const drawer = page.getByRole("dialog", { name: "Filters" });
+	await opener.click();
+	await expect(drawer).toHaveCSS("transition-duration", "0s");
+	await expect(drawer).toHaveCSS("transform", "none");
+	await expect(drawer.getByRole("heading", { name: "Job location" }).locator("..")).toHaveCSS(
+		"animation-name",
+		"none",
+	);
+	await page.keyboard.press("Escape");
+	await expect(opener).toBeFocused();
+});
+
+test("switching jobs updates the detail panel without remounting or re-animating it", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.setViewportSize({ width: 1440, height: 1000 });
+	await page.goto("/");
+	const body = page.getByTestId("detail-body");
+	const heading = page.getByRole("article").getByRole("heading", { level: 1 });
+	await expect(body).toBeVisible();
+
+	// Tag the live detail node so we can detect a remount after switching jobs.
+	await body.evaluate((el) => {
+		(el as HTMLElement & { __id?: number }).__id = 1;
+	});
+	const firstTitle = await heading.innerText();
+
+	const results = page.getByTestId("job-result");
+	const second = results.nth(1);
+	const secondTitle = await second.getByRole("heading").innerText();
+	expect(secondTitle).not.toBe(firstTitle);
+	await second.click();
+
+	// Content must update in place.
+	await expect(heading).toHaveText(secondTitle);
+	// A keyed <Show> remounts the subtree, dropping the tag and replaying the
+	// reveal animation, which is the flicker. The panel must keep the same node.
+	await expect(body).toHaveJSProperty("__id", 1);
 });
 
 test("migrates legacy follows and preserves an empty collection after unfollowing", async ({
@@ -86,7 +154,9 @@ test("migrates legacy follows and preserves an empty collection after unfollowin
 	});
 	await page.reload();
 
-	const follow = page.locator(".detail").getByRole("button", { name: "Follow Prismvale Systems" });
+	const follow = page
+		.getByRole("article")
+		.getByRole("button", { name: "Follow Prismvale Systems" });
 	await expect(follow).toHaveAttribute("aria-pressed", "true");
 	await follow.click();
 	await expect(follow).toHaveAttribute("aria-pressed", "false");
