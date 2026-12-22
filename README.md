@@ -1,0 +1,47 @@
+# Handshake Feature: Search by company attributes & filter improvements
+
+1. You can now search by company size, industry, and others...
+2. Filters tab now exists as a third column on desktop layouts.
+3. Filters have been divided into tabs.
+
+This prototype implements the new filtering logic and layout with
+some fake job postings on the jobs page.
+
+![Screenshot](assets/image-20261221-210008.png)
+
+## Feature Reasoning
+
+1. Search by employer attribute:
+   - Currently impossible but desirable, suppose one wants to look
+     for "small companies in my area", or only at "big
+        multinationals".
+2. Filter tabs:
+   - The total amount of filters (especially with this addition)
+     can also overwhelm the user, therefore filters have been
+     categorized into three tabs.
+3. Filter layout:
+   - It is also preferable to have the filters occupy a third
+     column on the page for wide desktops, making use of the empty
+     space and saving the user from having to expand and hide the
+     filters tab frequently.
+
+## Development
+
+```sh
+npm install
+npm run dev
+# open http://localhost:5173
+```
+
+- Tools used:
+   - Codex
+- Rules:
+   - Add as much automated feedback and verification as possible
+   - Concision is a virtue:
+      - By extension, don't write things intended for humans with
+        AI
+   - Test thoroughly
+- AI Output:
+   - I changed
+- Code choices:
+

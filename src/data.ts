@@ -1,5 +1,14 @@
 import { faker } from "@faker-js/faker";
-import type { Employer, Job, JobType, Location, OrganizationType, StudentProfile } from "./models";
+import {
+	type Employer,
+	type Job,
+	jobTypes,
+	type Location,
+	majors,
+	type OrganizationType,
+	type StudentProfile,
+	workAuthorizations,
+} from "./models";
 
 faker.seed(20270201);
 export const cities: Location[] = [
@@ -30,23 +39,6 @@ export const employers: Employer[] = Array.from({ length: 40 }, (_, i) => ({
 	website: `https://example.com/${i + 1}`,
 	openToMessaging: i % 3 !== 0,
 }));
-const getEmployer = (id: string) => {
-	const employer = employers.find((employer) => employer.id === id);
-	if (!employer) throw new Error(`Unknown employer: ${id}`);
-	return employer;
-};
-const types: JobType[] = [
-	"Job",
-	"Internship",
-	"Gig work",
-	"AI Training",
-	"On Campus",
-	"Cooperative Education",
-	"Experiential Learning",
-	"Volunteer",
-	"Fellowship",
-	"Graduate School",
-];
 const roles = [
 	"Software Engineering",
 	"Design",
@@ -55,7 +47,6 @@ const roles = [
 	"Healthcare",
 	"Research",
 ];
-const majors = ["Computer Science", "Design", "Business", "Biology", "Data Science"];
 const date = (n: number) => new Date(Date.UTC(2027, 0, 1 + n)).toISOString().slice(0, 10);
 const featured: Job = {
 	id: "job-prismvale",
@@ -93,17 +84,17 @@ const featured: Job = {
 };
 export const jobs: Job[] = [
 	featured,
-	...Array.from({ length: 249 }, (_, i) => {
-		const employerId = `employer-${(i % 40) + 1}`,
-			type = types[i % types.length],
+	...Array.from({ length: 249 }, (_, i): Job => {
+		const employer = employers[i % employers.length],
+			type = jobTypes[i % jobTypes.length],
 			remote = i % 7 === 0,
 			loc = cities[(i + 2) % cities.length];
 		return {
 			id: `job-${i + 1}`,
 			title: `${faker.person.jobTitle()} ${type === "Internship" ? "Intern" : ""}`.trim(),
-			employerId,
+			employerId: employer.id,
 			description: faker.lorem.sentences(3),
-			website: getEmployer(employerId).website,
+			website: employer.website,
 			locations: remote ? [] : [loc],
 			workArrangement: remote ? "Remote" : i % 4 === 0 ? "Hybrid" : "On-site",
 			employmentType: i % 3 === 0 ? "Part-time" : "Full-time",
@@ -119,15 +110,7 @@ export const jobs: Job[] = [
 			roles: [roles[i % roles.length]],
 			labels: i % 6 === 0 ? ["AI Training"] : [],
 			collection: i % 2 ? "Westmere State collections" : "All jobs",
-			authorization: (
-				[
-					"US work authorization required",
-					"US work authorization not required",
-					"OPT",
-					"CPT",
-					"Unknown",
-				] as const
-			)[i % 5],
+			authorization: workAuthorizations[i % workAuthorizations.length],
 			visaSponsorship: i % 8 === 0,
 			opt: i % 5 === 2,
 			cpt: i % 5 === 3,
@@ -139,7 +122,7 @@ export const jobs: Job[] = [
 			startDate: date(30 + (i % 200)),
 			summer2027: type === "Internship" && i % 2 === 0,
 			createdOrder: i + 1,
-		} as Job;
+		};
 	}),
 ];
 export const student: StudentProfile = {
@@ -152,4 +135,3 @@ export const student: StudentProfile = {
 	interests: ["Internet & Software", "AI"],
 	preferredRoles: ["Software Engineering", "Data Science"],
 };
-export const getEmployerForJob = (job: Job) => getEmployer(job.employerId);

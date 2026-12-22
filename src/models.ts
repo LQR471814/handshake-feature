@@ -1,23 +1,34 @@
 export type EmploymentType = "Full-time" | "Part-time";
-export type JobType =
-	| "Job"
-	| "Internship"
-	| "Gig work"
-	| "AI Training"
-	| "On Campus"
-	| "Cooperative Education"
-	| "Experiential Learning"
-	| "Volunteer"
-	| "Fellowship"
-	| "Graduate School";
+export const jobTypes = [
+	"Job",
+	"Internship",
+	"Gig work",
+	"AI Training",
+	"On Campus",
+	"Cooperative Education",
+	"Experiential Learning",
+	"Volunteer",
+	"Fellowship",
+	"Graduate School",
+] as const;
+export type JobType = (typeof jobTypes)[number];
 export type WorkArrangement = "On-site" | "Remote" | "Hybrid";
 export type PayUnit = "hour" | "year" | "month" | "project";
-export type Authorization =
-	| "US work authorization required"
-	| "US work authorization not required"
-	| "OPT"
-	| "CPT"
-	| "Unknown";
+export const workAuthorizations = [
+	"US work authorization required",
+	"US work authorization not required",
+	"OPT",
+	"CPT",
+	"Unknown",
+] as const;
+export type Authorization = (typeof workAuthorizations)[number];
+export const majors = [
+	"Computer Science",
+	"Design",
+	"Business",
+	"Biology",
+	"Data Science",
+] as const;
 export type OrganizationType = "Company" | "Nonprofit" | "Government" | "Startup" | "University";
 export interface Location {
 	city: string;
@@ -69,6 +80,10 @@ export interface Job {
 	startDate?: string;
 	summer2027: boolean;
 	createdOrder: number;
+}
+export interface JobListing {
+	job: Job;
+	employer: Employer;
 }
 export interface StudentProfile {
 	major: string;

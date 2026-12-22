@@ -1,5 +1,4 @@
-import { getEmployerForJob, student } from "./data";
-import type { FilterState, Job, Location, StudentProfile } from "./models";
+import type { FilterState, JobListing, Location, StudentProfile } from "./models";
 
 const distance = (a: Location, b: Location) => {
 	const r = 3958.8,
@@ -25,13 +24,12 @@ export const matchesLocation = (locations: Location[], query: string, radius: nu
 const any = (v: string[], s: string[]) => !s.length || s.some((x) => v.includes(x));
 const noFollowedEmployers: ReadonlySet<string> = new Set();
 export const matchesJob = (
-	j: Job,
+	{ job: j, employer: e }: JobListing,
 	f: FilterState,
-	p: StudentProfile = student,
+	p: StudentProfile,
 	followedEmployerIds: ReadonlySet<string> = noFollowedEmployers,
 ) => {
-	const e = getEmployerForJob(j),
-		text = `${j.title} ${j.id} ${e.name} ${j.description} ${j.website}`.toLowerCase(),
+	const text = `${j.title} ${j.id} ${e.name} ${j.description} ${j.website}`.toLowerCase(),
 		paid =
 			!f.paid ||
 			(f.paid === "paid"
@@ -74,14 +72,14 @@ export const matchesJob = (
 	);
 };
 export const rankJobs = (
-	items: Job[],
+	items: readonly JobListing[],
 	f: FilterState,
-	p: StudentProfile = student,
+	p: StudentProfile,
 	followedEmployerIds?: ReadonlySet<string>,
 ) =>
 	items
 		.filter((j) => matchesJob(j, f, p, followedEmployerIds))
-		.sort((a, b) =>
+		.sort(({ job: a }, { job: b }) =>
 			f.sort === "deadlineAsc"
 				? a.deadline.localeCompare(b.deadline)
 				: f.sort === "deadlineDesc"

@@ -1,6 +1,6 @@
-# Pathlume project index
+# Handshake project index
 
-Pathlume is a browser-only job search prototype built with Solid 2, TypeScript, and Vite. The listings use local demo data.
+Handshake is a browser-only job search prototype built with Solid 2, TypeScript, and Vite. The listings use local demo data.
 
 ## Where to look
 

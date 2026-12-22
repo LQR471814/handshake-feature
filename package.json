@@ -16,6 +16,7 @@
 		"@lucide/solid": "^1.94.0",
 		"@solidjs/vite-plugin": "^3.0.1",
 		"@solidjs/web": "^2.0.6",
+		"@tanstack/db": "^1.0.0-rc.1.10",
 		"solid-js": "^2.0.6",
 		"vite": "^8.0.0"
 	},
