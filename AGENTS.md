@@ -18,7 +18,7 @@ Source lives under `src/` in three groups: `components/` (Solid UI and Tailwind 
 | Seeded jobs, employers, and student profile    | [src/domain/data.ts](src/domain/data.ts)                                                                                                                                     |
 | Collections and employer follows               | [src/domain/catalog.ts](src/domain/catalog.ts), [src/domain/follows.ts](src/domain/follows.ts)                                                                               |
 | Matching and sorting                           | [src/domain/matcher.ts](src/domain/matcher.ts)                                                                                                                               |
-| Reactive collection helper                     | [src/lib/observe-collection.ts](src/lib/observe-collection.ts)                                                                                                               |
+| Reactive collection helper                     | [src/lib/observe-collection.ts](src/lib/observe-collection.ts), [src/lib/reactive-collection.ts](src/lib/reactive-collection.ts)                                             |
 | Matcher tests and browser flows                | [src/domain/matcher.test.ts](src/domain/matcher.test.ts), [e2e/jobs.spec.ts](e2e/jobs.spec.ts)                                                                               |
 | Project tooling                                | [package.json](package.json), [biome.json](biome.json), [playwright.config.ts](playwright.config.ts)                                                                         |
 
@@ -26,19 +26,21 @@ Source lives under `src/` in three groups: `components/` (Solid UI and Tailwind 
 
 - Filter changes flow from the controls in `components/app.tsx` through `FilterState` and `rankJobs`. Update the control, default, and matcher together when adding a filter. Selections within an array facet use OR, and different facets combine with AND.
 - The right filter column and mobile drawer share one live filter state. Keep the 1280 px breakpoint in sync between `components/app.tsx` and `components/styles.css`.
-- The app stores followed employer IDs in `localStorage` under `pathlume.followed-employers`. The matcher receives those IDs from the app.
+- The app stores followed employer IDs in `localStorage` under `pathlume.employer-follows` (migrating the legacy `pathlume.followed-employers` id array on first load). The matcher receives those IDs from the app.
 
-## Matcher design and the TanStack DB question
+## Matcher design and the data layer
 
-`rankJobs` in `domain/matcher.ts` filters and sorts `jobListings.toArray` in plain JavaScript, outside the TanStack DB query engine. The search input in `app.tsx` keeps `query` for instant display and feeds a 150 ms debounced `debouncedQuery` into the `rankJobs` memo, so filtering runs on a typing pause rather than per keystroke.
+`rankJobs` in `domain/matcher.ts` filters and sorts `jobListings.toArray` in plain JavaScript. The search input in `app.tsx` keeps `query` for instant display and feeds a 150 ms debounced `debouncedQuery` into the `rankJobs` memo, so filtering runs on a typing pause rather than per keystroke.
 
-A recurring suggestion is to move filtering into a `createLiveQueryCollection` `.where()` so TanStack DB maintains results incrementally. Before attempting that, know what `@tanstack/db@1.0.0-rc.1` actually supports (verified against the installed package and its `skills/db-core/live-queries` docs):
+The data layer is a small plain-Solid reactive collection (`lib/reactive-collection.ts`), not a query engine. It exposes `toArray`, `get`, `has`, `insert`, `delete`, and `subscribeChanges`; `observeCollection` bridges that into a Solid signal. `catalog.ts` computes the job/employer join once from the static seed (jobs never mutate), and `follows.ts` wraps the collection with localStorage persistence and the legacy-key migration.
 
-- **No reactive filter parameters.** The query builder has no param or variable binding. Literal values are captured by closure when the query is built; the documented way to change a filter is to recreate the live query collection. That contradicts the library's own guidance to build collections once and not recreate them, and it tears down and rebuilds an IVM pipeline per filter change, so a debounce stays necessary.
-- **No array-contains operator.** `inArray(value, list)` tests whether a scalar is in a literal list, and only index-backs when the list is a literal (`func-evaluators.js` `compileIn`). The facets that dominate this app (`majors`, `roles`, `benefits`, `compensation`, `degreeLevels`, `labels`) ask the reverse: does the job's array column contain any selected value. That has no clean operator and would run as an unindexed `fn.where` per-row scan.
-- **Indexable operators are `eq`, `gt`, `gte`, `lt`, `lte`, `in` only.** Scalar facets (`employmentType`, `jobType`, `arrangement`, `industry`, `collection`, `authorization`, `employeeRange`, `organizationType`) and booleans (`paid`, `workStudy`, `summer2027`, etc.) map to indexed `where`. `employer`/`keyword` substring search uses `ilike`, which is not indexable. Geo radius (`matchesLocation` haversine) has no operator at all.
+This replaced `@tanstack/db`, which added ~75 KB gzip to the app bundle for a live-query engine the app did not benefit from. The reasons the engine was a poor fit, and why `rankJobs` stays the canonical filter path:
 
-Consequence: a conversion would move ~15 cheap scalar checks into idiomatic indexed `where`, while the expensive predicates (array facets, geo, substring) stay as unindexed functional scans with the same complexity as today. For the current 250-job seed and a 10k-scale target, that is a large refactor of `catalog.ts`, `app.tsx`, and the tests for a partial, uncertain payoff on an RC API. **Keep `rankJobs` as the canonical filter path.** Prefer constant-factor tuning (guarded keyword text build, scalar membership checks, precomputed sort keys, debounced input) over an engine rewrite until the dataset genuinely outgrows a linear scan or the TanStack DB array/parameter story improves.
+- **The dominant facets are array-contains, which the engine could not index.** `majors`, `roles`, `benefits`, `compensation`, `degreeLevels`, and `labels` ask whether a job's array column contains any selected value. There was no indexable operator for that, so those predicates ran as unindexed per-row scans either way.
+- **Geo radius (`matchesLocation` haversine) and substring (`employer`/`keyword`) had no indexable operator either.** The expensive predicates all stayed linear scans.
+- **Filter changes could not rebind query parameters;** the documented path was to recreate the live-query collection, tearing down and rebuilding the pipeline per filter change.
+
+So the engine indexed only ~15 cheap scalar checks while every expensive predicate stayed a functional scan, for a large API surface and bundle cost. `rankJobs` is a single linear scan with the same asymptotic cost and far less machinery. Measured at the current seed and a 10k target it stays well inside a frame budget (see the performance notes); the result list is virtualized (`lib/virtual-list.tsx`) because rendering, not matching, is the ceiling at scale. Prefer constant-factor tuning (cached keyword haystack, precomputed sort keys, debounced input, scalar membership checks) over reintroducing an engine.
 
 ## Commands
 

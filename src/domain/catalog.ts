@@ -1,62 +1,45 @@
-import {
-	BasicIndex,
-	createCollection,
-	createLiveQueryCollection,
-	eq,
-	localOnlyCollectionOptions,
-} from "@tanstack/db";
 import { loadSeedData } from "~/domain/data";
+import type { Employer, JobListing } from "~/domain/models";
+import { createReactiveCollection, type ReactiveCollection } from "~/lib/reactive-collection";
 
-export type EmployerCollection = Awaited<ReturnType<typeof loadCatalog>>["employerCollection"];
-export type JobListings = Awaited<ReturnType<typeof loadCatalog>>["jobListings"];
+export type EmployerCollection = ReactiveCollection<Employer>;
+export type JobListings = ReactiveCollection<JobListing>;
 
 let catalog: Promise<{
-	employerCollection: ReturnType<typeof buildCatalog>["employerCollection"];
-	jobListings: ReturnType<typeof buildCatalog>["jobListings"];
+	employerCollection: EmployerCollection;
+	jobListings: JobListings;
 }> | null = null;
 
 function buildCatalog(seed: Awaited<ReturnType<typeof loadSeedData>>) {
-	const employerCollection = createCollection(
-		localOnlyCollectionOptions({
-			id: "employers",
-			getKey: (employer) => employer.id,
-			initialData: seed.employers,
-		}),
-	);
-	const jobCollection = createCollection(
-		localOnlyCollectionOptions({
-			id: "jobs",
-			getKey: (job) => job.id,
-			initialData: seed.jobs,
-		}),
-	);
-	jobCollection.createIndex((job) => job.employerId, { indexType: BasicIndex });
+	const employerCollection = createReactiveCollection<Employer>({
+		getKey: (employer) => employer.id,
+		initialData: seed.employers,
+	});
 
-	const jobListings = createLiveQueryCollection({
+	// The seed data is static, so the job/employer join is computed once here
+	// instead of maintained by a live-query engine. Jobs are already ordered by
+	// createdOrder in the generated data; keep that order explicitly.
+	const employerById = new Map(seed.employers.map((employer) => [employer.id, employer]));
+	const listings: JobListing[] = [];
+	for (const job of seed.jobs) {
+		const employer = employerById.get(job.employerId);
+		if (employer) listings.push({ job, employer });
+	}
+	listings.sort((a, b) => a.job.createdOrder - b.job.createdOrder);
+
+	const jobListings = createReactiveCollection<JobListing>({
 		getKey: (listing) => listing.job.id,
-		query: (q) =>
-			q
-				.from({ job: jobCollection })
-				.innerJoin({ employer: employerCollection }, ({ job, employer }) =>
-					eq(job.employerId, employer.id),
-				)
-				.orderBy(({ job }) => job.createdOrder)
-				.select(({ job, employer }) => ({ job, employer })),
+		initialData: listings,
 	});
 
 	return { employerCollection, jobListings };
 }
 
 // Builds the collections once from the async-loaded seed data. Subsequent calls
-// return the same instances, matching TanStack DB's "build collections once"
-// guidance.
+// return the same instances.
 export function loadCatalog() {
 	if (!catalog) {
-		catalog = loadSeedData().then(async (seed) => {
-			const built = buildCatalog(seed);
-			await built.jobListings.preload();
-			return built;
-		});
+		catalog = loadSeedData().then(buildCatalog);
 	}
 	return catalog;
 }

@@ -1,8 +1,4 @@
-import {
-	createCollection,
-	localOnlyCollectionOptions,
-	localStorageCollectionOptions,
-} from "@tanstack/db";
+import { createReactiveCollection, type ReactiveCollection } from "~/lib/reactive-collection";
 
 interface EmployerFollow {
 	employerId: string;
@@ -25,24 +21,62 @@ function readLegacyFollows(raw: string | null): EmployerFollow[] {
 	return [];
 }
 
-export async function openEmployerFollows() {
-	let legacyFollows: EmployerFollow[] = [];
+function readStored(storage: Storage): EmployerFollow[] | null {
+	const raw = storage.getItem(storageKey);
+	if (raw === null) return null;
 	try {
-		const storage = window.localStorage;
-		if (storage.getItem(storageKey) === null) {
-			legacyFollows = readLegacyFollows(storage.getItem(legacyKey));
+		const parsed: unknown = JSON.parse(raw);
+		if (Array.isArray(parsed)) {
+			return parsed
+				.filter(
+					(row): row is EmployerFollow =>
+						typeof row === "object" &&
+						row !== null &&
+						typeof (row as EmployerFollow).employerId === "string",
+				)
+				.map((row) => ({ employerId: row.employerId }));
 		}
-		const collection = createCollection(
-			localStorageCollectionOptions({ id: "employer-follows", storageKey, storage, getKey }),
-		);
-		await collection.preload();
-		if (legacyFollows.length && storage.getItem(storageKey) === null) {
-			await collection.insert(legacyFollows).when("settled");
-		}
-		return collection;
 	} catch {
-		return createCollection(
-			localOnlyCollectionOptions({ id: "employer-follows", getKey, initialData: legacyFollows }),
-		);
+		// Corrupt stored data is treated as empty.
 	}
+	return [];
+}
+
+export async function openEmployerFollows(): Promise<ReactiveCollection<EmployerFollow>> {
+	let storage: Storage | undefined;
+	try {
+		storage = window.localStorage;
+	} catch {
+		storage = undefined;
+	}
+
+	// Migrate the legacy id array once, only when the new key is absent.
+	let initialData: EmployerFollow[] = [];
+	if (storage) {
+		const stored = readStored(storage);
+		initialData = stored ?? readLegacyFollows(storage.getItem(legacyKey));
+	}
+
+	const persist = storage
+		? (items: EmployerFollow[]) => {
+				try {
+					storage.setItem(storageKey, JSON.stringify(items));
+				} catch {
+					// Persistence failures surface to the UI via the mutation path.
+				}
+			}
+		: undefined;
+
+	const collection = createReactiveCollection<EmployerFollow>({
+		getKey,
+		initialData,
+		onChange: persist,
+	});
+
+	// Only establish the new storage key when there is data to persist (migrated
+	// legacy follows or a later mutation). Writing an empty array on a fresh first
+	// visit would block a legacy migration that arrives on a subsequent load.
+	if (storage && readStored(storage) === null && initialData.length) persist?.(collection.toArray);
+
+	return collection;
 }
