@@ -1,4 +1,10 @@
 import { expect, test } from "@playwright/test";
+import seed from "../src/domain/data.generated.json" with { type: "json" };
+
+// Expected counts are derived from the generated dataset so these flows stay
+// correct when JOB_COUNT changes the demo size.
+const totalJobs = seed.jobs.length;
+const gigWorkJobs = seed.jobs.filter((job) => job.jobType === "Gig work").length;
 
 test("desktop filters update and clear results immediately", async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 1000 });
@@ -11,7 +17,7 @@ test("desktop filters update and clear results immediately", async ({ page }) =>
 	await expect(sidebar).toBeVisible();
 	await expect(page.getByRole("button", { name: /Filters/ })).toBeHidden();
 	await page.getByLabel("Gig work", { exact: true }).check();
-	await expect(page.getByText("25 jobs found", { exact: true })).toBeVisible();
+	await expect(page.getByText(`${gigWorkJobs} jobs found`, { exact: true })).toBeVisible();
 	const firstResult = results.first();
 	const title = await firstResult.getByRole("heading").innerText();
 	await firstResult.click();
@@ -19,7 +25,7 @@ test("desktop filters update and clear results immediately", async ({ page }) =>
 	await expect(sidebar.getByRole("button", { name: "Apply", exact: true })).toHaveCount(0);
 	await expect(sidebar).toBeVisible();
 	await sidebar.getByRole("button", { name: "Clear all" }).click();
-	await expect(page.getByText("250 jobs found", { exact: true })).toBeVisible();
+	await expect(page.getByText(`${totalJobs} jobs found`, { exact: true })).toBeVisible();
 });
 
 test("employer filters combine with job filters and follow state persists", async ({ page }) => {
@@ -70,7 +76,7 @@ test("mobile drawer reflects live results and keeps selections on close", async 
 	await opener.click();
 	const drawer = page.getByRole("dialog", { name: "Filters" });
 	await page.getByLabel("Gig work", { exact: true }).check();
-	await expect(page.getByText("25 jobs found", { exact: true })).toBeVisible();
+	await expect(page.getByText(`${gigWorkJobs} jobs found`, { exact: true })).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(opener).toBeFocused();
 	await opener.click();

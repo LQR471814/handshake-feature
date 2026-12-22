@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { jobListings } from "~/domain/catalog";
-import { cities, employers, jobs, student } from "~/domain/data";
+import { loadCatalog } from "~/domain/catalog";
+import { loadSeedData, student } from "~/domain/data";
 import { matchesJob, matchesLocation, rankJobs } from "~/domain/matcher";
 import { emptyFilters } from "~/domain/models";
 
+const { cities, employers, jobs } = await loadSeedData();
+
 describe("deterministic demo data", () => {
 	it("contains the planned scale and representative fixture", () => {
-		expect(jobs).toHaveLength(250);
+		// Job count is generator-configurable (JOB_COUNT); assert the scale floor
+		// and the invariants that matter rather than an exact count.
+		expect(jobs.length).toBeGreaterThanOrEqual(250);
 		expect(employers).toHaveLength(40);
 		expect(jobs[0].id).toBe("job-prismvale");
 	});
@@ -15,7 +19,7 @@ describe("deterministic demo data", () => {
 		expect(jobs[0].createdOrder).toBe(0);
 	});
 });
-await jobListings.preload();
+const { jobListings } = await loadCatalog();
 
 describe("matcher", () => {
 	const listings = jobListings.toArray;

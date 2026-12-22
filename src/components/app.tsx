@@ -5,7 +5,7 @@ import { JobDetails } from "~/components/job-details";
 import { JobResults } from "~/components/job-results";
 import { Sidebar } from "~/components/sidebar";
 import { control, interactive, pill } from "~/components/ui";
-import { employerCollection, jobListings } from "~/domain/catalog";
+import type { loadCatalog } from "~/domain/catalog";
 import { student } from "~/domain/data";
 import type { openEmployerFollows } from "~/domain/follows";
 import { rankJobs } from "~/domain/matcher";
@@ -17,7 +17,11 @@ const toolbar =
 const toolbarButton = `${control} ${interactive} min-w-[134px] justify-between`;
 const shortcutButton = `${interactive} flex min-h-8 items-center rounded-full border border-line px-3 py-1 text-subtle mobile:min-h-10`;
 
-export function App(props: { follows: Awaited<ReturnType<typeof openEmployerFollows>> }) {
+export function App(props: {
+	follows: Awaited<ReturnType<typeof openEmployerFollows>>;
+	catalog: Awaited<ReturnType<typeof loadCatalog>>;
+}) {
+	const { jobListings, employerCollection } = props.catalog;
 	const listings = observeCollection(jobListings);
 	const employers = observeCollection(employerCollection);
 	const wideViewport = window.matchMedia("(min-width: 1280px)");
@@ -32,6 +36,16 @@ export function App(props: { follows: Awaited<ReturnType<typeof openEmployerFoll
 		[filterTab, setFilterTab] = createSignal<FilterTab>("Jobs"),
 		[selectedId, setSelectedId] = createSignal<string>(),
 		[query, setQuery] = createSignal("");
+	// `query` drives the input for instant feedback; `debouncedQuery` feeds the
+	// matcher so rankJobs runs on a typing pause instead of per keystroke.
+	const [debouncedQuery, setDebouncedQuery] = createSignal("");
+	let queryTimer: ReturnType<typeof setTimeout> | undefined;
+	const updateQuery = (value: string) => {
+		setQuery(value);
+		clearTimeout(queryTimer);
+		queryTimer = setTimeout(() => setDebouncedQuery(value), 150);
+	};
+	onCleanup(() => clearTimeout(queryTimer));
 	const followRows = observeCollection(props.follows);
 	const followedEmployers = createMemo(() => new Set(followRows().map((row) => row.employerId)));
 	const selected = createMemo(() => {
@@ -39,9 +53,14 @@ export function App(props: { follows: Awaited<ReturnType<typeof openEmployerFoll
 		const id = selectedId();
 		return (id ? jobListings.get(id) : undefined) ?? firstListing;
 	});
-	const results = createMemo(() =>
-		rankJobs(listings(), { ...filters(), keyword: query() }, student, followedEmployers()),
-	);
+	const results = createMemo(() => {
+		const f = { ...filters(), keyword: debouncedQuery() };
+		// Only track the follow set when the "followed only" filter is active.
+		// Otherwise a follow toggle would needlessly re-rank the whole list and
+		// force a full <For> reconcile; the per-row button reads follows directly.
+		const follows = f.followedOnly ? followedEmployers() : undefined;
+		return rankJobs(listings(), f, student, follows);
+	});
 	const [followError, setFollowError] = createSignal(false);
 	const toggleFollow = async (employerId: string) => {
 		setFollowError(false);
@@ -84,7 +103,9 @@ export function App(props: { follows: Awaited<ReturnType<typeof openEmployerFoll
 		filterOpener?.focus();
 	};
 	const clearSearch = () => {
-		setQuery("");
+		updateQuery("");
+		clearTimeout(queryTimer);
+		setDebouncedQuery("");
 		searchInput?.focus();
 	};
 	const clearFilters = () => setFilters({ ...emptyFilters(), sort: filters().sort });
@@ -115,7 +136,7 @@ export function App(props: { follows: Awaited<ReturnType<typeof openEmployerFoll
 							ref={searchInput}
 							class="w-full min-w-0 outline-none"
 							value={query()}
-							onInput={(e) => setQuery(e.currentTarget.value)}
+							onInput={(e) => updateQuery(e.currentTarget.value)}
 							placeholder="Describe a job you want"
 						/>
 						<Show when={query()}>
