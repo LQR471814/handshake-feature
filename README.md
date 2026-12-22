@@ -9,7 +9,7 @@
 This prototype implements the new filtering logic and layout with
 some fake job postings on the jobs page.
 
-![Screenshot](assets/image-20261222-110200.png)
+![Screenshot](assets/image-20261222-110240.png)
 
 ## Feature Reasoning
 
