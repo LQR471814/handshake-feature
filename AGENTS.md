@@ -26,7 +26,7 @@ Source lives under `src/` in three groups: `components/` (Solid UI and Tailwind 
 
 - Filter changes flow from the controls in `components/app.tsx` through `FilterState` and `rankJobs`. Update the control, default, and matcher together when adding a filter. Selections within an array facet use OR, and different facets combine with AND.
 - The right filter column and mobile drawer share one live filter state. Keep the 1280 px breakpoint in sync between `components/app.tsx` and `components/styles.css`.
-- The app stores followed employer IDs in `localStorage` under `pathlume.employer-follows` (migrating the legacy `pathlume.followed-employers` id array on first load). The matcher receives those IDs from the app.
+- The app stores followed employer IDs in `localStorage` under `handshake.employer-follows` (migrating the legacy `handshake.followed-employers` id array on first load). The matcher receives those IDs from the app.
 
 ## Matcher design and the data layer
 

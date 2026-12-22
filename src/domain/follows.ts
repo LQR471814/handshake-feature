@@ -4,8 +4,8 @@ interface EmployerFollow {
 	employerId: string;
 }
 
-const legacyKey = "pathlume.followed-employers";
-const storageKey = "pathlume.employer-follows";
+const legacyKey = "handshake.followed-employers";
+const storageKey = "handshake.employer-follows";
 const getKey = (follow: EmployerFollow) => follow.employerId;
 
 function readLegacyFollows(raw: string | null): EmployerFollow[] {

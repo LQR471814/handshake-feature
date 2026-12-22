@@ -154,7 +154,7 @@ test("migrates legacy follows and preserves an empty collection after unfollowin
 	await page.goto("/");
 	await page.evaluate(() => {
 		localStorage.setItem(
-			"pathlume.followed-employers",
+			"handshake.followed-employers",
 			JSON.stringify(["employer-1", "employer-1", null]),
 		);
 	});
