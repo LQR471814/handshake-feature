@@ -1,5 +1,7 @@
 # Handshake Feature: Search by company attributes & filter improvements
 
+[Live Demo](https://sid-handshake-feature.netlify.app/)
+
 1. You can now search by company size, industry, and others...
 2. Filters tab now exists as a third column on desktop layouts.
 3. Filters have been divided into tabs.
@@ -34,7 +36,7 @@ npm run dev
 ```
 
 - Tools used:
-  - Codex
+  - Codex, Pi (harness)
 - Rules:
   - Add as much automated feedback and verification as possible
   - Concision is a virtue:
