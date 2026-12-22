@@ -9,7 +9,7 @@
 This prototype implements the new filtering logic and layout with
 some fake job postings on the jobs page.
 
-![Screenshot](assets/image-20261221-210008.png)
+![Screenshot](assets/image-20261222-110200.png)
 
 ## Feature Reasoning
 
@@ -36,13 +36,22 @@ npm run dev
 ```
 
 - Tools used:
-  - Codex, Pi (harness)
-- Rules:
-  - Add as much automated feedback and verification as possible
-  - Concision is a virtue:
-    - By extension, don't write things intended for humans with
-      AI
-  - Test thoroughly
+   - Codex, Pi (harness)
+- How I used AI:
+   - To copy the design, based off the reference image.
+   - To implement the feature, setup testing, and refactor.
+- AI Rules:
+   - Add as much automated feedback and verification as possible
+      - Each error becomes a test
+   - Concision is a virtue:
+     - By extension, don't write things intended for humans with
+       AI
+   - Test thoroughly
+   - Look at the code, at least a little bit, for it will need to
+     be maintained
 - AI Output:
-  - I changed
+   - I removed AI output
 - Code choices:
+   - Job list managed with a virtual scroll to avoid DOM lag
+- Assumptions:
+
